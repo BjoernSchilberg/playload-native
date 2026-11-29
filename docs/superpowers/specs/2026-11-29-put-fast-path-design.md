@@ -44,8 +44,8 @@ Frame-Prüfsummen waren identisch zur Original-Engine.
 ## Entschiedenes
 
 - **Regel für A:** Ist `str` genau ein UTF-16-Zeichen, das kein Surrogat ist, ist es ein einziges
-  Segment. Sonst wird `\r\n` zu `\n` ersetzt. Liegen danach alle Zeichen unter U+0300, ist jedes
-  Zeichen ein eigenes Segment. In allen anderen Fällen bleibt `Intl.Segmenter` zuständig. Unter
+  Segment. Sonst wird `\r\n` zu `\n` ersetzt. Liegen danach alle Zeichen unter U+0300 und bleibt kein
+  `\r\n` übrig (`'\r\r\n'` wird zu `'\r\n'`), ist jedes Zeichen ein eigenes Segment. In allen anderen Fällen bleibt `Intl.Segmenter` zuständig. Unter
   U+0300 verbindet keine Graphem-Regel zwei Zeichen (dieselbe Annahme trifft schon
   `js/segmenter.js`). Fehler wie ein einzelnes `\r` entstehen weiter in `characterKey()`, also an
   derselben Stelle wie bisher.

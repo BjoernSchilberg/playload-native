@@ -54,5 +54,8 @@ dist: build/rgb30/playload build/games
 	cp build/games/* dist/ports/playload/games/
 	cp port/Playload.sh dist/ports/
 	cp README.md LICENSE dist/ports/playload/
+	cp $(PLAYLOAD)/LICENSE dist/ports/playload/LICENSE-playload
+	cp $(QJS)/LICENSE dist/ports/playload/LICENSE-quickjs
+	cd dist && zip -qr playload-rgb30.zip ports
 
 .PHONY: rgb30 dist

@@ -22,8 +22,9 @@ next to the program.
 ## Linux
 
 ```bash
-git clone --recurse-submodules https://github.com/BjoernSchilberg/playload-native
+git clone https://github.com/BjoernSchilberg/playload-native
 cd playload-native
+git submodule update --init   # Playload and QuickJS-ng (without its test suite)
 npm install              # esbuild, for bundling the engine
 make                     # needs gcc, libsdl2-dev, zlib1g-dev, xxd and node
 ./build/playload         # menu with every game in build/games/

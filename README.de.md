@@ -19,8 +19,9 @@ Frame (zu langsam für 60 fps) oder bricht es ab, wird es automatisch mit Node n
 ## Starten unter Linux
 
 ```bash
-git clone --recurse-submodules https://github.com/BjoernSchilberg/playload-native
+git clone https://github.com/BjoernSchilberg/playload-native
 cd playload-native
+git submodule update --init   # Playload und QuickJS-ng (ohne dessen Testsuite)
 npm install              # esbuild zum Bündeln der Engine
 make                     # braucht gcc, libsdl2-dev, zlib1g-dev, xxd und node
 ./build/playload         # Menü mit allen Spielen aus build/games/

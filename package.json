@@ -1,0 +1,10 @@
+{
+  "name": "playload-native",
+  "private": true,
+  "description": "Native player for Playload games on Linux and handhelds like the RGB30",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

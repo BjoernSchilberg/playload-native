@@ -1,0 +1,6 @@
+[submodule "vendor/playload"]
+	path = vendor/playload
+	url = https://github.com/kitao/playload
+[submodule "vendor/quickjs"]
+	path = vendor/quickjs
+	url = https://github.com/quickjs-ng/quickjs

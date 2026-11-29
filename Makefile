@@ -20,11 +20,11 @@ build/games: scripts/games.mjs $(PLAYLOAD)/data/arcade.json
 	node scripts/games.mjs $(PLAYLOAD) $@
 	@touch $@
 
-build/host_bundle.js: js/build.mjs js/host.js js/segmenter.js js/globals.js $(wildcard $(PLAYLOAD)/src/engine/*.js)
+build/host_bundle.js: js/build.mjs js/host.js js/segmenter.js js/segments.js js/globals.js $(wildcard $(PLAYLOAD)/src/engine/*.js)
 	@mkdir -p build
 	node js/build.mjs js/host.js $@
 
-build/node_host.mjs: js/build.mjs js/node-host.js js/host.js js/segmenter.js js/globals.js $(wildcard $(PLAYLOAD)/src/engine/*.js)
+build/node_host.mjs: js/build.mjs js/node-host.js js/host.js js/segmenter.js js/segments.js js/globals.js $(wildcard $(PLAYLOAD)/src/engine/*.js)
 	@mkdir -p build
 	node js/build.mjs js/node-host.js $@ node
 

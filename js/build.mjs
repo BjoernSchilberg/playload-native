@@ -1,16 +1,19 @@
-// Bundle the Playload engine for QuickJS with two speed patches to engine.js:
+// Bundle the Playload engine for QuickJS with speed patches to engine.js:
 // 1. draw() blits with a native function (the pixel loop is slow in an interpreter).
 // 2. render() reuses the character-screen layer while no screen cell or PCG data changed.
-// Each patch must match exactly once, so a changed upstream engine fails the build loudly.
+// 3. put() and spr() skip grapheme segmentation for plain text (js/segments.js).
+// Each patch must match as often as expected, so a changed upstream engine fails the build loudly.
 import { build } from 'esbuild';
 import { argv } from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 const [entry, outfile, platform = 'neutral'] = argv.slice(2);
+const segmentsModule = fileURLToPath(new URL('./segments.js', import.meta.url));
 
-function patch(source, from, to) {
+function patch(source, from, to, times = 1) {
   const count = source.split(from).length - 1;
-  if (count !== 1) throw new Error(`engine.js patch matched ${count} times: ${from.slice(0, 60)}`);
-  return source.replace(from, to);
+  if (count !== times) throw new Error(`engine.js patch matched ${count} times: ${from.slice(0, 60)}`);
+  return source.split(from).join(to);
 }
 
 const enginePatches = {
@@ -23,7 +26,7 @@ const enginePatches = {
       s = patch(
         s,
         'const random = Math.random;',
-        "const random = Math.random;\n  const nativeDraw = globalThis.__pl_draw;\n  const keyCache = new Map(),\n    CLEAR = Symbol('clear');\n  let version = 0;",
+        "const random = Math.random;\n  const nativeDraw = globalThis.__pl_draw;\n  const keyCache = new Map(),\n    CLEAR = Symbol('clear'),\n    SETCOL = Symbol('set colors');\n  let version = 0;",
       );
       // Screen characters and colors: count only real changes.
       s = patch(
@@ -61,9 +64,19 @@ const enginePatches = {
       s = patch(
         s,
         "let chr = ' ';",
-        "let chr = ' ';\n      const colors = colorPair([null, null], true);\n      Object.defineProperty(this, CLEAR, {\n        value: (col) => {\n          if (chr !== ' ') version++;\n          chr = ' ';\n          colors.fast(null, col);\n        },\n      });",
+        "let chr = ' ';\n      const colors = colorPair([null, null], true);\n      Object.defineProperty(this, CLEAR, {\n        value: (col) => {\n          if (chr !== ' ') version++;\n          chr = ' ';\n          colors.fast(null, col);\n        },\n      });\n      Object.defineProperty(this, SETCOL, { value: colors.fast });",
       );
       s = patch(s, 'col: colorPair([null, null], true),', 'col: colors,');
+      // put() has checked its colors already: write them without the validating setter.
+      s = patch(s, 'writes[i].col = pair;', 'writes[i][SETCOL](pair[0], pair[1]);');
+      // put() and spr(): plain text needs no grapheme segmenter.
+      s = patch(
+        s,
+        "segmenter.segment(str.replace(/\\r\\n/g, '\\n'))",
+        'plainSegments(segmenter, str)',
+        2,
+      );
+      s = `import { segments as plainSegments } from ${JSON.stringify(segmentsModule)};\n${s}`;
       s = patch(
         s,
         "      for (const element of row) {\n        element.chr = ' ';\n        element.col = [null, col];\n      }",

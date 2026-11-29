@@ -79,8 +79,9 @@ an SDL mapping can be configured with
 
 - `js/build.mjs` bundles the engine with speed patches: `draw()` blits in C, the character
   layer is only rasterized again when the screen or PCG changed (7 ms → 0.1 ms per frame),
-  `cls()` writes directly and `characterKey()` is cached. If a patch no longer matches after an
-  upstream update, the build fails.
+  `cls()` writes directly and `characterKey()` is cached. `put()` and `spr()` skip Unicode
+  segmentation for plain text (`js/segments.js`; Brake & Go on the RGB30 with Node 24: 26 → 10 ms
+  per frame). If a patch no longer matches after an upstream update, the build fails.
 - `js/globals.js`, `js/segmenter.js`: what QuickJS lacks (`Intl.Segmenter`, `atob`, `console` …);
   `node tests/segmenter.test.mjs` compares the segmenter with ICU.
 - `js/node-host.js`: the Node backend, talking to the player over stdin/stdout.

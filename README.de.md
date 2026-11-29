@@ -76,8 +76,10 @@ ohne SDL-Mapping lässt sich die Belegung per Umgebungsvariable setzen:
 
 - `js/build.mjs` bündelt die Engine mit Geschwindigkeits-Patches: `draw()` blittet in C,
   die Zeichenebene wird nur neu gerastert, wenn sich Bildschirm oder PCG geändert haben
-  (7 ms → 0,1 ms pro Frame), `cls()` schreibt direkt, `characterKey()` wird gecacht. Passt ein
-  Patch nach einem Upstream-Update nicht mehr, bricht der Build ab.
+  (7 ms → 0,1 ms pro Frame), `cls()` schreibt direkt, `characterKey()` wird gecacht. `put()` und
+  `spr()` überspringen bei einfachem Text die Unicode-Segmentierung (`js/segments.js`; Brake & Go
+  auf dem RGB30 mit Node 24: 26 → 10 ms pro Frame). Passt ein Patch nach einem Upstream-Update
+  nicht mehr, bricht der Build ab.
 - `js/globals.js`, `js/segmenter.js`: was QuickJS fehlt (`Intl.Segmenter`, `atob`, `console` …);
   `node tests/segmenter.test.mjs` vergleicht den Segmenter mit ICU.
 - `js/node-host.js`: Node-Backend, spricht über stdin/stdout mit dem Player.

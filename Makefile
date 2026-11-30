@@ -47,8 +47,19 @@ rgb30: build/host_bundle.h build/node_host.mjs
 	  make OUT=build/rgb30/playload OPT="-O2 -mcpu=cortex-a55" build/rgb30/playload
 	$(MAKE) dist
 
+# Node.js for the port: the official arm64 build (needs glibc >= 2.28), checked against its SHA-256.
+NODE_VERSION = v24.22.3
+NODE_SHA256 = 6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c
+NODE_TAR = build/node-$(NODE_VERSION)-linux-arm64.tar.xz
+
+$(NODE_TAR):
+	mkdir -p build
+	curl -fL -o $@.part https://nodejs.org/dist/$(NODE_VERSION)/node-$(NODE_VERSION)-linux-arm64.tar.xz
+	echo "$(NODE_SHA256)  $@.part" | sha256sum -c -
+	mv $@.part $@
+
 # Port folder for ArkOS-style firmwares: copy dist/ports/* to /roms/ports/.
-dist: build/rgb30/playload build/games
+dist: build/rgb30/playload build/games $(NODE_TAR)
 	rm -rf dist && mkdir -p dist/ports/playload/games
 	cp build/rgb30/playload build/node_host.mjs dist/ports/playload/
 	cp build/games/* dist/ports/playload/games/
@@ -56,6 +67,9 @@ dist: build/rgb30/playload build/games
 	cp README.md LICENSE dist/ports/playload/
 	cp $(PLAYLOAD)/LICENSE dist/ports/playload/LICENSE-playload
 	cp $(QJS)/LICENSE dist/ports/playload/LICENSE-quickjs
+	tar -xJOf $(NODE_TAR) node-$(NODE_VERSION)-linux-arm64/bin/node > dist/ports/playload/node
+	tar -xJOf $(NODE_TAR) node-$(NODE_VERSION)-linux-arm64/LICENSE > dist/ports/playload/LICENSE-node
+	chmod +x dist/ports/playload/node
 	cd dist && zip -qr playload-rgb30.zip ports
 
 .PHONY: rgb30 dist

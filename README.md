@@ -17,7 +17,8 @@ and shows it with SDL2. The AY sound chip is a one-to-one port to C.
 The default is `--engine auto`: every game starts on QuickJS. If it needs more than 14 ms per
 frame (too slow for 60 fps) or fails, it is reloaded on Node automatically.
 `--engine quickjs|node` or `PLAYLOAD_ENGINE` forces one engine. Node needs `node_host.mjs`
-next to the program.
+next to the program. The player takes `$PLAYLOAD_NODE`, else a `node` next to the program, else
+the one in `PATH`.
 
 ## Linux
 
@@ -53,8 +54,9 @@ scp -r dist/ports/* ark@<rgb30>:/roms/ports/
 ```
 
 The game appears under **Ports → Playload**. The binary needs only `libSDL2-2.0.so.0`, `libz`
-and glibc ≥ 2.17. Log: `/roms/ports/playload/log.txt`. For the heavier games also install
-Node (dArkOS/Debian): `sudo apt install nodejs`.
+and glibc ≥ 2.17. The port also contains Node.js 24 (official arm64 build, about 120 MB,
+glibc ≥ 2.28) for the heavier games; on older firmware it falls back to QuickJS.
+Log: `/roms/ports/playload/log.txt`.
 
 Measured on the RGB30 (Cortex-A55, ms per frame; 60 fps = 16.6 ms):
 

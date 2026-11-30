@@ -3,6 +3,7 @@
 #include <SDL.h>
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -456,6 +457,28 @@ static int node_request(char kind, int number, const char *a, const char *b, cha
 static int use_node;
 // auto mode: games start on QuickJS (instant, steady) and move to Node when too slow.
 static int node_available, auto_engine;
+
+// Whether node really starts (a bundled build may need a newer glibc than the firmware has).
+// Checked once, at the first switch, so games that QuickJS runs fast enough never pay for it.
+static int node_runs(void) {
+  static int known = -1;
+  if (known >= 0) return known;
+  pid_t pid = fork();
+  if (pid == 0) {
+    int null = open("/dev/null", O_WRONLY);
+    dup2(null, 1);
+    dup2(null, 2);
+    execlp(node_binary, node_binary, "--version", (char *)NULL);
+    _exit(127);
+  }
+  int status = 0;
+  known = pid > 0 && waitpid(pid, &status, 0) == pid && WIFEXITED(status) && !WEXITSTATUS(status);
+  if (!known) fprintf(stderr, "playload: %s does not run, staying on quickjs\n", node_binary);
+  return known;
+}
+
+// auto mode, still on QuickJS, and a working node to move to.
+static int can_switch(void) { return auto_engine && node_available && !use_node && node_runs(); }
 static char current_game[PATH_MAX * 2];
 static int game_frames;
 static double game_seconds;
@@ -707,7 +730,7 @@ static int start_game(const char *path_or_url) {
   }
   char *failure = NULL;
   int delay = request('l', 0, source, NULL, &failure);
-  if (delay < 0 && auto_engine && node_available && !use_node) {
+  if (delay < 0 && can_switch()) {
     // QuickJS gave up (too slow, or a missing feature): try again on Node.
     fprintf(stderr, "playload: quickjs: %s; retrying on node\n", failure);
     free(failure);
@@ -743,14 +766,16 @@ static int in_path(const char *program) {
 
 // quickjs: built in, starts instantly. node: JIT, much faster for heavy games.
 // auto: node when it and node_host.mjs (next to this program) are present.
+// Node: $PLAYLOAD_NODE, else a node next to this program (the RGB30 port ships one), else PATH.
 static void choose_engine(const char *engine) {
-  static char script[PATH_MAX];
+  static char script[PATH_MAX], bundled[PATH_MAX];
   char *base = SDL_GetBasePath();
   snprintf(script, sizeof script, "%snode_host.mjs", base ? base : "./");
+  snprintf(bundled, sizeof bundled, "%snode", base ? base : "./");
   SDL_free(base);
   node_script = script;
   node_binary = getenv("PLAYLOAD_NODE");
-  if (!node_binary) node_binary = "node";
+  if (!node_binary) node_binary = access(bundled, X_OK) == 0 ? bundled : "node";
   const int available = access(node_script, R_OK) == 0 && in_path(node_binary);
   auto_engine = !strcmp(engine, "auto");
   node_available = available;
@@ -758,6 +783,7 @@ static void choose_engine(const char *engine) {
   if (use_node && !node_start()) use_node = 0;
   fprintf(stderr, "playload: engine %s\n",
           use_node ? "node" : auto_engine && available ? "auto (quickjs, node when slow)" : "quickjs");
+  if (available) fprintf(stderr, "playload: node: %s\n", node_binary);
 }
 
 static void usage(void) {
@@ -941,8 +967,7 @@ int main(int argc, char **argv) {
         ++game_frames;
         const int decide = game_frames == 30 || (game_frames >= 5 && game_frames < 30 &&
                                                  game_seconds > 1.0);
-        if (decide && auto_engine && node_available && !use_node &&
-            game_seconds / game_frames > 0.014) {
+        if (decide && game_seconds / game_frames > 0.014 && can_switch()) {
           fprintf(stderr, "playload: %.1f ms per frame, switching to node\n",
                   game_seconds / game_frames * 1000);
           use_node = 1;
@@ -953,7 +978,7 @@ int main(int argc, char **argv) {
         }
       }
       if (spent > worst) worst = spent;
-      if (result < 0 && state == GAME && auto_engine && node_available && !use_node) {
+      if (result < 0 && state == GAME && can_switch()) {
         fprintf(stderr, "playload: quickjs: %s; restarting on node\n", failure);
         free(failure);
         use_node = 1;
